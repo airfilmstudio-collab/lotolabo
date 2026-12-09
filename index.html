@@ -216,7 +216,7 @@ svg text{fill:var(--muted);font-family:var(--f-mono);font-size:10px}
 .tm{display:flex;flex-direction:column;gap:8px;padding:14px 0;border-top:1px solid var(--line)}
 .tm:first-of-type{border-top:0}
 .pager{display:flex;gap:8px;align-items:center}
-footer{font-size:.8rem;color:var(--muted);padding-block:0 32px;display:flex;flex-direction:column;gap:6px}
+footer{font-size:.8rem;color:var(--muted);padding-block:0 calc(96px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:6px}
 
 /* Avis des testeurs */
 .upd-btn{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top,0px));z-index:40;border:0;border-radius:999px;padding:11px 18px;font-weight:700;background:var(--accent);color:var(--accent-ink);box-shadow:0 8px 24px rgba(0,0,0,.3);cursor:pointer;max-width:calc(100% - 32px)}
@@ -412,7 +412,7 @@ dialog.fb input[type=text]{border:1.5px solid var(--line);background:var(--bg);b
 </main>
 <footer class="wrap">
   <p id="foot"></p>
-  <p>Application non officielle, sans lien avec la FDJ. LOTO®, EuroMillions, EuroDreams, Keno, Amigo et Crescendo sont des marques de leurs propriétaires. Jeux d'argent interdits aux mineurs. Jouer doit rester un loisir. Joueurs Info Service : <span class="mono">09 74 75 13 13</span> (appel non surtaxé).</p>
+  <p>Application non officielle, sans lien avec la FDJ. LOTO®, EuroMillions, EuroDreams, Keno, Amigo et Crescendo sont des marques de leurs propriétaires. Jeux d'argent interdits aux mineurs. Jouer doit rester un loisir. Joueurs Info Service : <a class="mono" href="tel:0974751313" translate="no">09 74 75 13 13</a> (appel non surtaxé).</p>
 </footer>
 <div class="tip" id="tip" hidden></div>
 <button class="fb-btn" id="fbBtn" type="button">Donner mon avis</button>
@@ -420,7 +420,7 @@ dialog.fb input[type=text]{border:1.5px solid var(--line);background:var(--bg);b
   <form id="fbForm" method="dialog">
     <div class="row between"><h2 id="fbTitle">Ton avis sur LotoLabo</h2><button class="x" type="button" id="fbClose" aria-label="Fermer">×</button></div>
     <p class="muted small">Deux minutes pour nous aider à choisir le design et les fonctions de l'appli. Aucune donnée personnelle obligatoire.</p>
-    <div class="stack" style="gap:6px"><span class="eyebrow">Note globale</span><div class="stars" id="fbStars"><button type="button" data-v="1" aria-label="1 sur 5">★</button><button type="button" data-v="2" aria-label="2 sur 5">★</button><button type="button" data-v="3" aria-label="3 sur 5">★</button><button type="button" data-v="4" aria-label="4 sur 5">★</button><button type="button" data-v="5" aria-label="5 sur 5">★</button></div></div>
+    <div class="stack" style="gap:6px"><span class="eyebrow">Note globale</span><div class="stars" id="fbStars"><button type="button" data-v="1" aria-label="1 étoile">★</button><button type="button" data-v="2" aria-label="2 étoiles">★</button><button type="button" data-v="3" aria-label="3 étoiles">★</button><button type="button" data-v="4" aria-label="4 étoiles">★</button><button type="button" data-v="5" aria-label="5 étoiles">★</button></div></div>
     <div class="stack" style="gap:6px"><span class="eyebrow">Design préféré</span><div class="opts" id="fbDesign"></div></div>
     <div class="stack" style="gap:6px"><span class="eyebrow">Jeu qui t'intéresse le plus</span><div class="opts" id="fbGame"></div></div>
     <label class="field">Ce qui te plaît<textarea id="fbLike" maxlength="1500" placeholder="La machine à remonter le temps, le design Club…"></textarea></label>
@@ -584,7 +584,7 @@ function popularity(n){const s=[...n].sort((a,b)=>a-b),k=s.length;let score=0;co
   let run=1,mr=1;for(let i=1;i<k;i++){if(s[i]===s[i-1]+1){run++;mr=Math.max(mr,run)}else run=1}if(mr>=3){score+=2;why.push("une suite")}
   const d=s[1]-s[0];if(k>2&&s.every((v,i)=>!i||v-s[i-1]===d)){score+=2;why.push("un écart régulier")}if(s.every(x=>x%5===0||x%7===0)){score+=1;why.push("des multiples")}return{score,why}}
 function history(g,n,x){const set=new Set(n),xs=new Set(x);const cnt={};let best=null,wins=0;g.cur.forEach(d=>{const m=d.n.filter(v=>set.has(v)).length,e=d.x.filter(v=>xs.has(v)).length;const k=m+"+"+e;cnt[k]=(cnt[k]||0)+1;if(g.win&&g.win(m,e))wins++;if(!best||m>best.m||(m===best.m&&e>best.e))best={m,e,d}});return{cnt,best,wins}}
-function hitLabel(g,m,e){let s=`${m} numéro${m>1?"s":""}`;if(g.ek&&e){s+=g.exKind==="star"?` + ${e} étoile${e>1?"s":""}`:g.exKind==="letter"?" + lettre":" + "+g.exName}return s}
+function hitLabel(g,m,e){let s=`${m} numéro${m!==1?"s":""}`;if(g.ek&&e){s+=g.exKind==="star"?` + ${e} étoile${e>1?"s":""}`:g.exKind==="letter"?" + lettre":" + "+g.exName}return s}
 function gridHTML(g,gr,size="",anim=false){const s=[...gr.n].sort((a,b)=>a-b);const st=i=>anim?`animation-delay:${i*.28}s`:"";return `<div class="balls">${s.map((n,i)=>ball(n,size,anim?"pop":"",st(i))).join("")}${gr.x.length?`<span class="plus">+</span>`+gr.x.map((v,j)=>exBall(g,v,size,anim?"pop":"",st(s.length+j))).join(""):""}</div>`}
 function analysis(g,gr){const s=[...gr.n].sort((a,b)=>a-b),sum=s.reduce((a,b)=>a+b,0),ev=s.filter(v=>v%2===0).length,h=history(g,s,gr.x);const chips=[`<span class="chip">Somme ${sum}</span>`,`<span class="chip">${ev} pair${ev>1?"s":""} / ${s.length-ev} impair${s.length-ev>1?"s":""}</span>`];
   const SA=Sall(g);const avg=s.reduce((a,n)=>a+(SA.f[n]||0),0)/s.length,exp=SA.balls/(g.eras.all||g.eras.cur).max;chips.push(`<span class="chip">${avg>=exp?"Plutôt des habitués":"Plutôt des discrets"}</span>`);
