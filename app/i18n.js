@@ -170,7 +170,7 @@
   function walk(root) {
     if (!active || !root) return;
     if (root.nodeType === 3) { root = root.parentElement; if (!root) return; }
-    if (root.nodeType !== 1 || /^(SCRIPT|STYLE|TEXTAREA|SELECT)$/.test(root.tagName) || root.id === "llLang") return;
+    if (root.nodeType !== 1 || /^(SCRIPT|STYLE|TEXTAREA|SELECT)$/.test(root.tagName) || root.id === "llLang" || root.getAttribute("translate") === "no") return;
     if (root.__llDone && root.__llDone === root.innerHTML) return;
     if (INL.test(root.tagName) && root.parentElement && simple(root.parentElement)) root = root.parentElement;
     if (simple(root) && (root.children.length || hasText(root))) {

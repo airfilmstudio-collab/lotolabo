@@ -291,13 +291,16 @@
 
   if (NATIVE) {
     // Bouton retour Android : ferme d'abord une fenêtre ouverte, puis revient à l'atelier, puis quitte.
-    var App = plugin("App");
+    var App = plugin("App"), lastBack = 0;
     if (App && App.addListener) App.addListener("backButton", function () {
       var open = document.querySelector("dialog[open]");
       if (open) { open.close(); return; }
       var v = location.hash.slice(1);
       if (v && v !== "atelier") { location.hash = "#atelier"; return; }
-      App.exitApp();
+      var now = Date.now();
+      if (now - lastBack < 2500) { App.exitApp(); return; }
+      lastBack = now;
+      toast("Appuie encore une fois pour quitter LotoLabo.");
     });
     // Liens externes (WhatsApp, sources, conditions) : ouverts dans le navigateur du téléphone.
     document.addEventListener("click", function (e) {
@@ -367,6 +370,32 @@
       pc.onclick = function () { A.showPrivacyOptionsForm().catch(function () {}); };
       c.insertAdjacentElement("afterend", pc);
     } else if (pc && plus) pc.remove();
+    if (!document.getElementById("llLinks")) {
+      var row = document.createElement("p");
+      row.id = "llLinks";
+      row.style.cssText = "display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin:10px auto 0;font-size:13px";
+      var SITE = "https://airfilmstudio-collab.github.io/lotolabo/";
+      var STORE = OS === "ios" ? "https://apps.apple.com/app/id6834864366" : OS === "android" ? "https://play.google.com/store/apps/details?id=fr.airfilmstudio.lotolabo" : SITE;
+      var TERMS = OS === "ios" ? "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" : SITE + "conditions.html";
+      var sh = document.createElement("button");
+      sh.type = "button";
+      sh.textContent = "Partager LotoLabo";
+      sh.style.cssText = "border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;padding:0";
+      sh.onclick = function () {
+        var S = plugin("Share"), data = { title: "LotoLabo", text: "Les statistiques de tous les tirages du Loto, de l'EuroMillions et des autres jeux, dans une appli claire : LotoLabo", url: STORE };
+        if (NATIVE && S) S.share(data).catch(function () {});
+        else if (navigator.share) navigator.share(data).catch(function () {});
+        else { try { navigator.clipboard.writeText(STORE); toast("Lien copié !"); } catch (e) {} }
+      };
+      row.appendChild(sh);
+      [["Conditions d'utilisation", TERMS], ["Confidentialité", SITE + "confidentialite.html"]].forEach(function (l) {
+        var a = document.createElement("a");
+        a.href = l[1]; a.target = "_blank"; a.rel = "noopener"; a.textContent = l[0];
+        a.style.color = "inherit";
+        row.appendChild(a);
+      });
+      (document.getElementById("llPrivacy") || c).insertAdjacentElement("afterend", row);
+    }
   }
 
   function toast(msg) {
