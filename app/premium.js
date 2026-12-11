@@ -225,7 +225,7 @@
   function buy() {
     if (MODE === "test") { unlock(true); close(); toast("LotoLabo+ débloqué pour le test. Merci !"); return; }
     var r = purchases();
-    if (!r) { toast("Les achats seront disponibles à la sortie sur les stores."); return; }
+    if (!r) { toast(MODE === "store" ? "Achat indisponible (" + (!plugin("Purchases") ? "module" : "clé") + ")." : "Les achats seront disponibles à la sortie sur les stores."); return; }
     var btn = dlg.querySelector("#llBuy");
     btn.disabled = true;
     r.then(function (P) {
@@ -237,7 +237,7 @@
     }).then(function (res) {
       if (hasPlus(res)) { unlock(true); close(); toast("Bienvenue dans LotoLabo+ !"); }
     }).catch(function (err) {
-      if (!(err && (err.userCancelled || err.code === "1"))) toast("L'achat n'a pas abouti. Réessaie dans un instant.");
+      if (!(err && (err.userCancelled || err.code === "1"))) toast("L'achat n'a pas abouti. Réessaie dans un instant. (" + String((err && (err.code || "")) + " " + (err && (err.message || err.errorMessage) || err)).slice(0, 80) + ")");
     }).then(function () { btn.disabled = false; });
   }
   function restore() {
@@ -403,7 +403,7 @@
     t.textContent = msg;
     t.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:60;background:#111;color:#fff;padding:10px 16px;border-radius:999px;font:600 14px system-ui;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:calc(100% - 32px);text-align:center";
     document.body.appendChild(t);
-    setTimeout(function () { t.remove(); }, 2600);
+    setTimeout(function () { t.remove(); }, Math.max(2600, msg.length * 70));
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build);
