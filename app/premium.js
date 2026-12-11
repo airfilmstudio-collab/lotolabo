@@ -76,7 +76,7 @@
   // ---------- Interface ----------
   var css = [
     ".ll-lock{position:relative}",
-    ".ll-lock::after{content:'+';position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,#ffb52e,#ff3ea5);color:#fff;font:800 13px/18px system-ui;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.25);pointer-events:none}",
+    ".ll-lock::after{content:'+';position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,#ffb52e,#ff3ea5);color:#fff;font:800 13px/18px system-ui;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.25);z-index:2}",
     "nav.tabs a.ll-lock::after{top:2px;right:-2px}",
     "#llPay{border:0;border-radius:22px;padding:0;width:min(440px,calc(100% - 24px));max-height:calc(100% - 24px);background:var(--panel,#fff);color:var(--ink,#111);box-shadow:0 30px 80px rgba(0,0,0,.45)}",
     "#llPay::backdrop{background:rgba(8,10,25,.6);backdrop-filter:blur(3px)}",
