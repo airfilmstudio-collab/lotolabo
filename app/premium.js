@@ -28,7 +28,11 @@
   // toutes les fonctions LotoLabo+ sont offertes aux testeurs (aucun verrou, aucun écran d'achat).
   var CFG0 = window.LL_CONFIG || {}, CAP0 = window.Capacitor;
   var OS0 = CAP0 && CAP0.getPlatform ? CAP0.getPlatform() : "web";
-  var BETA = MODE === "test" || (MODE === "store" && !(CFG0.revenuecat && CFG0.revenuecat[OS0]));
+  // Boutique : App Store, Google Play, Amazon Appstore (tablettes Fire) ou Microsoft Store (PC Windows, appli PWA empaquetée).
+  var SHOP = window.LL_STORE || (OS0 === "ios" ? "apple" : OS0 === "android" ? "google" : "web");
+  var RCKEY = CFG0.revenuecat ? (SHOP === "amazon" ? CFG0.revenuecat.amazon : CFG0.revenuecat[OS0]) : "";
+  var MS = CFG0.microsoft || {};
+  var BETA = MODE === "test" || (MODE === "store" && (SHOP === "microsoft" ? !(MS.month && MS.year) : !RCKEY));
   plus = BETA || get(KEY) === "1";
 
   // Au démarrage en version gratuite, on revient sur des réglages gratuits avant que l'appli ne les lise.
@@ -127,7 +131,7 @@
       "</div>" +
       '<button class="cta" type="button" id="llBuy"></button>' +
       '<div class="links"><button type="button" id="llRestore">Restaurer mes achats</button><button type="button" id="llLater">Plus tard</button></div>' +
-      '<p class="fine">Essai gratuit de ' + PRICES.trial + ", puis renouvellement automatique. " + (OS0 === "android" ? "Résiliable à tout moment dans les réglages de ton compte Google Play." : "Résiliable à tout moment dans les réglages de ton compte App Store.") + " " + (ZONE === "eu" ? "LotoLabo est une application indépendante, sans lien avec les loteries officielles : elle ne permet pas de jouer et ne prédit aucun résultat." : "LotoLabo est une application indépendante, sans lien avec la FDJ : elle ne permet pas de jouer et ne prédit aucun résultat.") + "<br><a href=\"https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\" target=\"_blank\" rel=\"noopener\">Conditions d'utilisation</a> · <a href=\"https://airfilmstudio-collab.github.io/lotolabo/confidentialite.html\" target=\"_blank\" rel=\"noopener\">Confidentialité</a></p>" +
+      '<p class="fine">Essai gratuit de ' + PRICES.trial + ", puis renouvellement automatique. " + ({ google: "Résiliable à tout moment dans les réglages de ton compte Google Play.", amazon: "Résiliable à tout moment dans Mes abonnements de ton compte Amazon.", microsoft: "Résiliable à tout moment dans les abonnements de ton compte Microsoft." }[SHOP] || "Résiliable à tout moment dans les réglages de ton compte App Store.") + " " + (ZONE === "eu" ? "LotoLabo est une application indépendante, sans lien avec les loteries officielles : elle ne permet pas de jouer et ne prédit aucun résultat." : "LotoLabo est une application indépendante, sans lien avec la FDJ : elle ne permet pas de jouer et ne prédit aucun résultat.") + "<br><a href=\"" + (SHOP === "apple" || SHOP === "google" ? "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" : "https://airfilmstudio-collab.github.io/lotolabo/conditions.html") + "\" target=\"_blank\" rel=\"noopener\">Conditions d'utilisation</a> · <a href=\"https://airfilmstudio-collab.github.io/lotolabo/confidentialite.html\" target=\"_blank\" rel=\"noopener\">Confidentialité</a></p>" +
       "</div>";
     document.body.appendChild(dlg);
     dlg.querySelector(".x").onclick = close;
@@ -196,13 +200,47 @@
   var rcReady = null;
   function purchases() {
     var P = plugin("Purchases");
-    var key = CFG.revenuecat && CFG.revenuecat[OS];
+    var key = RCKEY;
     if (MODE !== "store" || !P || !key) return null;
-    if (!rcReady) rcReady = P.configure({ apiKey: key }).then(function () { return P; });
+    if (!rcReady) rcReady = P.configure(SHOP === "amazon" ? { apiKey: key, useAmazon: true } : { apiKey: key }).then(function () { return P; });
     return rcReady;
+  }
+  // ---------- Microsoft Store (PC Windows) : API Digital Goods + modules complémentaires d'abonnement ----------
+  var MS_BILLING = "https://store.microsoft.com/billing";
+  function msOk() { return SHOP === "microsoft" && MODE === "store" && "getDigitalGoodsService" in window; }
+  function msSvc() { return window.getDigitalGoodsService(MS_BILLING); }
+  function msOwned(list) { return (list || []).some(function (x) { return x.itemId === MS.month || x.itemId === MS.year; }); }
+  function msFmt(p) { try { return new Intl.NumberFormat(navigator.language || "fr-FR", { style: "currency", currency: p.currency }).format(+p.value); } catch (e) { return p.value + " " + p.currency; } }
+  function msSync() {
+    if (!msOk()) return;
+    msSvc().then(function (svc) {
+      svc.listPurchases().then(function (l) { var ok = msOwned(l); if (ok !== plus) unlock(ok); }).catch(function () {});
+      svc.getDetails([MS.month, MS.year]).then(function (d) {
+        (d || []).forEach(function (it) {
+          if (!it.price || !dlg) return;
+          if (it.itemId === MS.year) {
+            dlg.querySelector("#llPYear").textContent = msFmt(it.price);
+            dlg.querySelector("#llPYearMonth").textContent = msFmt({ currency: it.price.currency, value: Math.floor(+it.price.value / 12 * 100) / 100 });
+          }
+          if (it.itemId === MS.month) dlg.querySelector("#llPMonth").textContent = msFmt(it.price);
+        });
+      }).catch(function () {});
+    }).catch(function () {});
+  }
+  function msBuy() {
+    var btn = dlg.querySelector("#llBuy");
+    btn.disabled = true;
+    var sku = plan === "year" ? MS.year : MS.month;
+    var req = new PaymentRequest([{ supportedMethods: MS_BILLING, data: { sku: sku } }], { total: { label: "LotoLabo+", amount: { currency: "EUR", value: "0" } } });
+    req.show().then(function (r) { return r.complete("success"); })
+      .then(function () { return msSvc(); }).then(function (svc) { return svc.listPurchases(); })
+      .then(function (l) { if (msOwned(l)) { unlock(true); close(); toast("Bienvenue dans LotoLabo+ !"); } })
+      .catch(function (err) { if (!(err && /abort|cancel/i.test(err.name + " " + err.message))) toast("L'achat n'a pas abouti. Réessaie dans un instant."); })
+      .then(function () { btn.disabled = false; });
   }
   function hasPlus(info) { var ci = info && (info.customerInfo || info); return !!(ci && ci.entitlements && ci.entitlements.active && ci.entitlements.active[ENT]); }
   function syncPurchases() {
+    if (SHOP === "microsoft") return msSync();
     var r = purchases();
     if (!r) return;
     r.then(function (P) { return P.getCustomerInfo(); }).then(function (i) { if (hasPlus(i) !== plus) unlock(hasPlus(i)); }).catch(function () {});
@@ -224,6 +262,7 @@
 
   function buy() {
     if (MODE === "test") { unlock(true); close(); toast("LotoLabo+ débloqué pour le test. Merci !"); return; }
+    if (SHOP === "microsoft") { if (msOk()) msBuy(); else toast("LotoLabo+ s'achète dans l'appli LotoLabo du Microsoft Store."); return; }
     var r = purchases();
     if (!r) { toast(MODE === "store" ? "Achat indisponible (" + (!plugin("Purchases") ? "module" : "clé") + ")." : "Les achats seront disponibles à la sortie sur les stores."); return; }
     var btn = dlg.querySelector("#llBuy");
@@ -242,6 +281,13 @@
   }
   function restore() {
     if (MODE === "test") { toast("En version test, il n'y a rien à restaurer."); return; }
+    if (SHOP === "microsoft") {
+      if (!msOk()) return;
+      msSvc().then(function (svc) { return svc.listPurchases(); }).then(function (l) {
+        var ok = msOwned(l); unlock(ok); toast(ok ? "Achats restaurés." : "Aucun abonnement trouvé."); if (ok) close();
+      }).catch(function () { toast("Restauration impossible pour le moment."); });
+      return;
+    }
     var r = purchases();
     if (!r) return;
     r.then(function (P) { return P.restorePurchases(); }).then(function (res) {
@@ -375,8 +421,8 @@
       row.id = "llLinks";
       row.style.cssText = "display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin:10px auto 0;font-size:13px";
       var SITE = "https://airfilmstudio-collab.github.io/lotolabo/";
-      var STORE = OS === "ios" ? "https://apps.apple.com/app/id6834864366" : OS === "android" ? "https://play.google.com/store/apps/details?id=fr.airfilmstudio.lotolabo" : SITE;
-      var TERMS = OS === "ios" ? "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" : SITE + "conditions.html";
+      var STORE = { apple: "https://apps.apple.com/app/id6834864366", google: "https://play.google.com/store/apps/details?id=fr.airfilmstudio.lotolabo", amazon: "https://www.amazon.fr/gp/mas/dl/android?p=fr.airfilmstudio.lotolabo", microsoft: "https://apps.microsoft.com/detail/9NNTDG9C3670" }[SHOP] || SITE;
+      var TERMS = SHOP === "apple" ? "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" : SITE + "conditions.html";
       var sh = document.createElement("button");
       sh.type = "button";
       sh.textContent = "Partager LotoLabo";

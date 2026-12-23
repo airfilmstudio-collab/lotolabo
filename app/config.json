@@ -6,7 +6,8 @@
   "revenuecat": {
     "ios": "appl_nDoeVgurQuUMFwSYvdqBWmprpez",
     "android": "goog_VgAghktmFcJErdezhGfGTBcfhvE",
-    "entitlement": "plus"
+    "entitlement": "plus",
+    "amazon": ""
   },
   "admob": {
     "enabled": false,
@@ -15,5 +16,9 @@
     "appIdIos": "ca-app-pub-3940256099942544~1458002511",
     "bannerAndroid": "ca-app-pub-3940256099942544/9214589741",
     "bannerIos": "ca-app-pub-3940256099942544/2435281174"
+  },
+  "microsoft": {
+    "month": "lotolabo_plus_mensuel",
+    "year": "lotolabo_plus_annuel"
   }
 }
