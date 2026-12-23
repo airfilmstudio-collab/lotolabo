@@ -84,6 +84,49 @@ jobs:
         with:
           name: LotoLabo-play-store
           path: LotoLabo-play-store.aab
+      - name: Version Amazon Appstore (APK signé, achats Amazon)
+        if: env.KS_B64 != ''
+        working-directory: app
+        run: |
+          node make-www.mjs store amazon
+          npx cap sync android
+          cd android
+          ./gradlew assembleRelease --no-daemon -q
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          "$BT/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/upload.jks" --ks-pass env:KS_PASS --ks-key-alias "$KEY_ALIAS" --out "$GITHUB_WORKSPACE/LotoLabo-amazon.apk" "$RUNNER_TEMP/aligned.apk"
+          rm -f "$RUNNER_TEMP/upload.jks"
+          "$BT/apksigner" verify "$GITHUB_WORKSPACE/LotoLabo-amazon.apk" && ls -l "$GITHUB_WORKSPACE/LotoLabo-amazon.apk"
+      - uses: actions/upload-artifact@v4
+        if: env.KS_B64 != ''
+        with:
+          name: LotoLabo-amazon
+          path: LotoLabo-amazon.apk
+
+  windows:
+    # PC Windows : appli web installable publiée sur GitHub Pages (dossier windows/), empaquetée pour le Microsoft Store avec PWABuilder.
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'store'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Construire et publier la version Windows
+        run: |
+          cd app
+          npm install --no-audit --no-fund
+          node make-www.mjs store microsoft
+          cd ..
+          rm -rf windows && mkdir windows
+          cp -r app/www/index.html app/www/premium.js app/www/app.css app/www/i18n.js app/www/i18n-dict.js app/www/fonts app/www/icons app/www/manifest.json app/www/sw.js windows/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git add windows
+          git commit -m "Version Windows (Microsoft Store) n° ${{ github.run_number }}" || exit 0
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done
 
   ios:
     runs-on: macos-latest
