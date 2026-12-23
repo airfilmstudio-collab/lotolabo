@@ -1,0 +1,37 @@
+{
+ "name": "LotoLabo",
+ "short_name": "LotoLabo",
+ "description": "Statistiques de tous les tirages FDJ : Loto, EuroMillions, EuroDreams, Keno, Crescendo, Amigo.",
+ "lang": "fr",
+ "id": "./",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#0d1022",
+ "theme_color": "#0d1022",
+ "categories": [
+  "entertainment",
+  "utilities"
+ ],
+ "icons": [
+  {
+   "src": "icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
